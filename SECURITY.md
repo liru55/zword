@@ -118,7 +118,7 @@ Recommended, not done yet: compile the `ZWORD_BENCH_*` switches only into benchm
 
 ## Off by default, and why
 
-- **HTTP listener** (`zword-mcp --listen`): there is no authentication, so any local process or user that can reach the loopback port can drive the server. stdio, used by one client, is the default.
+- **HTTP listener** (`zword-mcp --listen`): stdio, used by one client, is the default. The HTTP listener binds loopback only and requires a bearer <redacted> on every request — from `ZWORD_MCP_HTTP_TOKEN`, from `--http-token-file` (Unix only), or generated from the OS random source and printed to standard error at start-up. The token is the only authentication there is: any local process or user that obtains it can drive the server, so treat it as a credential.
 - **Debugger pipe transport** (`ZWORD_DEBUG_COMMANDS`): a listed program is started with arguments chosen by the MCP client, so listing one grants that client code execution as the server user.
 - **`mimalloc` Cargo feature**: replaces the platform allocator with the mimalloc C library compiled from source, adding C code to every process that parses hostile input. Release builds do not enable it, and the release mitigation check fails an executable that contains it.
 - **`ZWORD_BENCH_*` environment switches**: experimental store writers and measurement paths for benchmarks, not reviewed for normal use.
