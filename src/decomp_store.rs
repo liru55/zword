@@ -2841,7 +2841,7 @@ impl Write for DigestingDocument {
 fn benchmark_line_bound_enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| {
-        std::env::var_os("ZWORD_BENCH_BOUND_SOURCE_LINES").is_some_and(|value| value == "1")
+        crate::bench_env_var("ZWORD_BENCH_BOUND_SOURCE_LINES").is_some_and(|value| value == "1")
     })
 }
 

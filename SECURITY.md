@@ -92,7 +92,9 @@ The limits above are defence in depth, not a sandbox. For samples you do not tru
 
 ## Security contact
 
-> **PLACEHOLDER: the project owner must fill this in before publication.** Name the private reporting channel (for example, a monitored security e-mail address, or confirm that GitHub private vulnerability reporting is enabled for the public repository) and, optionally, a PGP key. Until it is filled in, use the private GitHub report described under "Reporting a vulnerability".
+For this fork (`liru55/zword`), report vulnerabilities privately through GitHub's private vulnerability reporting: open the fork's [Security tab](https://github.com/liru55/zword/security) and choose "Report a vulnerability". Do not file a public issue for a security problem. Vulnerabilities in the upstream project itself are best reported to upstream (`sai2fast/zword`) as described under "Reporting a vulnerability" above.
+
+> **Fork maintainer's note (2026-12-09):** the channel above takes effect once private vulnerability reporting is enabled in this fork's repository settings. Enabling it is the fork owner's final confirmation step; this text records the intended channel, it does not by itself switch the setting on.
 
 ## Threat model in plain words
 
@@ -110,18 +112,18 @@ These environment variables change behaviour in shipped binaries:
 | Variable | Effect |
 | --- | --- |
 | `ZWORD_FULL_VERIFY=1` | Verifies stored snapshots in full instead of by sampling (stronger, slower). |
-| `ZWORD_BENCH_AUTO_CAPSULE_STORE`, `ZWORD_BENCH_TWO_WORKER_CAPSULE`, `ZWORD_BENCH_UNNAMED_CAPSULE_STORE`, `ZWORD_BENCH_FLAT_CAPSULE_STORE`, `ZWORD_BENCH_PRESEAL_STORE_DIRECTORY` | Switch the store to experimental capsule publication modes used for benchmarks. Not for normal use. |
+| `ZWORD_BENCH_AUTO_CAPSULE_STORE`, `ZWORD_BENCH_TWO_WORKER_CAPSULE`, `ZWORD_BENCH_UNNAMED_CAPSULE_STORE`, `ZWORD_BENCH_FLAT_CAPSULE_STORE`, `ZWORD_BENCH_PRESEAL_STORE_DIRECTORY` (and the other `ZWORD_BENCH_*` switches) | Switch the store to experimental capsule publication modes used for benchmarks. Not for normal use. In this fork they take effect only in binaries built with the non-default `bench-hooks` Cargo feature; a binary built without it ignores them entirely. |
 | `ZWORD_WINDOWS_MCP_PATCH_WRITE_EXPERIMENTAL` | Enables the experimental Windows patch-write path for MCP clients. |
 | `ZWORD_RESOURCE_LANG` | Picks the language folder whose `.mui` files are stored beside a PE imported from a path, and so the resource text that resource-loading calls are annotated with (semantic row 82). |
 
-Recommended, not done yet: compile the `ZWORD_BENCH_*` switches only into benchmark builds, so that release binaries cannot be put into these modes by the environment.
+Done in this fork (2026-12-09): the `ZWORD_BENCH_*` switches are compiled in only with the non-default `bench-hooks` Cargo feature (all reads go through `zword::bench_env_var`), so release binaries cannot be put into these modes by the environment. Benchmark builds opt in with `--features bench-hooks`. Upstream still lists this as recommended but not done.
 
 ## Off by default, and why
 
-- **HTTP listener** (`zword-mcp --listen`): there is no authentication, so any local process or user that can reach the loopback port can drive the server. stdio, used by one client, is the default.
+- **HTTP listener** (`zword-mcp --listen`): stdio, used by one client, is the default. The HTTP listener binds loopback only and requires a bearer token on every request — from `ZWORD_MCP_HTTP_TOKEN`, from `--http-token-file` (Unix only), or generated from the OS random source and printed at start-up. The token is the only authentication there is: any local process or user that obtains it can drive the server, so treat it as a credential. (Fork fix, 2026-12-09: this bullet previously said "there is no authentication", which contradicted the trust model above, the README and the implementation; the text now matches the code.)
 - **Debugger pipe transport** (`ZWORD_DEBUG_COMMANDS`): a listed program is started with arguments chosen by the MCP client, so listing one grants that client code execution as the server user.
 - **`mimalloc` Cargo feature**: replaces the platform allocator with the mimalloc C library compiled from source, adding C code to every process that parses hostile input. Release builds do not enable it, and the release mitigation check fails an executable that contains it.
-- **`ZWORD_BENCH_*` environment switches**: experimental store writers and measurement paths for benchmarks, not reviewed for normal use.
+- **`ZWORD_BENCH_*` environment switches**: experimental store writers and measurement paths for benchmarks, not reviewed for normal use. In this fork they are inert unless the binary was built with the `bench-hooks` Cargo feature.
 
 ## What has and has not been reviewed
 
@@ -129,7 +131,7 @@ Internal code reviews of the parsers, the MCP surface, execution features, the s
 
 ## Build and release hardening
 
-- **`unsafe` code.** `Cargo.toml` denies `unsafe_code` for every target. Only five modules that call operating-system file APIs and the worker limits module opt out, each with a one-line justification: `capsule`, `capsule::unnamed`, `patch::write`, `source_index`, `store::import_paths`, `isolation::os_limits` (Job Objects, `setrlimit`, `proc_pid_rusage`). Test builds may use `unsafe` (the emulator compares results with instructions run on the host CPU; a test allocator counts allocations). Parsers, loaders, the emulator and the decompiler cannot gain `unsafe` without a visible change. CI runs clippy on Linux, Windows and macOS and fails on the denied lints.
+- **`unsafe` code.** `Cargo.toml` denies `unsafe_code` for every target. The modules that call operating-system APIs the standard library does not cover opt out at module level, each with a one-line justification: `capsule`, `capsule::unnamed`, `isolation::os_limits` (Job Objects, `setrlimit`, `proc_pid_rusage`), `macos_path_trust`, `patch`, `patch::write`, `secret`, `source_index`, `store`, `store::import_paths`, `store::trust` and `windows_path_trust::windows_profile`. A few individual functions carry an item-level `#[allow(unsafe_code)]` for a single FFI call: `annotations` (macOS `geteuid`), `artifact` (two sites), `patch::write` (one further site), `sweep::export` (six sites) and the MCP server's security module (two sites). Test builds may use `unsafe` (the emulator compares results with instructions run on the host CPU; a test allocator counts allocations). Parsers, loaders, the emulator and the decompiler cannot gain `unsafe` without a visible change. CI runs clippy on Linux, Windows and macOS and fails on the denied lints. (Fork fix, 2026-12-09: this list previously named only five modules plus the worker limits module; it now matches the tree. The `allow`s themselves are unchanged.)
 - **Dependencies.** All crates come from crates.io with checksums, pinned by the committed `Cargo.lock` and built with `--locked`. `cargo audit` (vulnerable, unmaintained, unsound and yanked crates) and `cargo deny` (`deny.toml`: advisories, banned crates, sources, licences) run in CI and gate every release build: no archive is built while either fails.
 - **Workflows.** Every GitHub Action is pinned to a full commit SHA. Workflow tokens default to `contents: read`; only the attestation job (`id-token`, `attestations`) and the draft upload (`contents: write`) get more. Pull-request runs receive no secrets. The release build restores no cache.
 - **Toolchain.** `rust-toolchain.toml` names the release compiler; CI checks that it matches the release workflow pin.

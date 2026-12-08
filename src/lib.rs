@@ -16,6 +16,28 @@
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+/// Value of a `ZWORD_BENCH_*` benchmark switch, or `None` when unset.
+///
+/// The switches select experimental store writers and measurement paths
+/// for benchmarks. They are compiled in only with the non-default
+/// `bench-hooks` Cargo feature (fork fix, 2026-12-09): a binary built
+/// without the feature ignores the variables entirely, so the environment
+/// of a shipped binary cannot put it into an experimental mode. This is
+/// the gate SECURITY.md used to list as "recommended, not done yet".
+/// Benchmark builds opt in with `--features bench-hooks`; every reader of
+/// a `ZWORD_BENCH_*` variable goes through here so the gate has one point.
+#[cfg(feature = "bench-hooks")]
+pub fn bench_env_var(name: &str) -> Option<std::ffi::OsString> {
+    std::env::var_os(name)
+}
+
+/// Without `bench-hooks` the benchmark switches do not exist: every
+/// caller sees them as unset, whatever the environment says.
+#[cfg(not(feature = "bench-hooks"))]
+pub fn bench_env_var(_name: &str) -> Option<std::ffi::OsString> {
+    None
+}
+
 mod aarch64;
 mod aarch64_jump_table;
 pub mod aea;

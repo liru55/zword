@@ -206,7 +206,10 @@ fn source_digest_before_callee_types(profile: super::profile::ProfileId) -> &'st
     digests.entry(digest).or_insert_with(|| {
         let mut hasher = Sha256::new();
         hasher.update(digest.as_bytes());
-        hasher.update(b" readable-structure/v1");
+        // The leading zero byte is a domain separator for this hash.
+        // Keep it written as an escape: a raw NUL byte here made git
+        // and grep treat this source file as binary (fork fix, 2026-12-09).
+        hasher.update(b"\x00readable-structure/v1");
         Box::leak(format!("sha256:{:x}", hasher.finalize()).into_boxed_str())
     })
 }

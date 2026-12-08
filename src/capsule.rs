@@ -2557,7 +2557,7 @@ fn cold_capsule_store_as(
     );
 
     let anonymous =
-        std::env::var_os("ZWORD_BENCH_UNNAMED_CAPSULE_STORE").is_some_and(|value| value == "1");
+        crate::bench_env_var("ZWORD_BENCH_UNNAMED_CAPSULE_STORE").is_some_and(|value| value == "1");
     if !bootstrap_mode && anonymous {
         let draft = prepare_cold(source, &store, MAX_CANDIDATES, started, workers)?;
         return finish_capsule_store(draft, &output, on_durable, |seal, bytes, origin| {
@@ -2565,7 +2565,7 @@ fn cold_capsule_store_as(
         });
     }
     if !bootstrap_mode
-        && std::env::var_os("ZWORD_BENCH_FLAT_CAPSULE_STORE").is_some_and(|value| value == "1")
+        && crate::bench_env_var("ZWORD_BENCH_FLAT_CAPSULE_STORE").is_some_and(|value| value == "1")
     {
         let draft = prepare_cold(source, &store, MAX_CANDIDATES, started, workers)?;
         return finish_capsule_store(draft, &output, on_durable, |seal, bytes, origin| {
@@ -2573,7 +2573,8 @@ fn cold_capsule_store_as(
         });
     }
     if bootstrap_mode
-        || std::env::var_os("ZWORD_BENCH_PRESEAL_STORE_DIRECTORY").is_some_and(|value| value == "1")
+        || crate::bench_env_var("ZWORD_BENCH_PRESEAL_STORE_DIRECTORY")
+            .is_some_and(|value| value == "1")
     {
         let hidden = capsule_stage_destination(&store)?;
         let mut staged = CapsuleStoreWriter::create(&hidden)?;

@@ -26,13 +26,31 @@ exclude = [
 # peak RSS (benchmarks/results/speed-batch7). Off by default.
 mimalloc = ["dep:mimalloc"]
 
+# Benchmark-only `ZWORD_BENCH_*` environment switches (experimental store
+# writers and measurement paths, read through `zword::bench_env_var`).
+# Off by default, so a shipped binary ignores the switches entirely and
+# cannot be put into an experimental mode by its environment; benchmark
+# builds opt in with `--features bench-hooks` (see SECURITY.md).
+bench-hooks = []
+
 # Lint levels for every target of the package. `unsafe` is confined to the
-# five modules that call operating-system file APIs (capsule,
-# capsule::unnamed, patch::write, source_index, store::import_paths) and the
-# worker process limits (isolation::os_limits: Job Objects, setrlimit); each
-# opts out with a module-level `#![allow(unsafe_code)]`. Parsers, loaders,
-# the emulator and the decompiler cannot use `unsafe` without an edit here
+# modules that call operating-system APIs the standard library does not
+# cover. Each opts out at module level, with a `#![allow(unsafe_code)]` in
+# the module file or an `#[allow(unsafe_code)]` on its declaration in
+# lib.rs: capsule, capsule::unnamed, isolation::os_limits (Job Objects,
+# setrlimit, proc_pid_rusage), macos_path_trust, patch, patch::write,
+# secret, source_index, store, store::import_paths, store::trust and
+# windows_path_trust::windows_profile. A few individual functions carry
+# an item-level `#[allow(unsafe_code)]` for a single FFI call: annotations
+# (macOS geteuid), artifact (two sites), patch::write (one further site),
+# sweep::export (six sites) and the MCP server's security module (two
+# sites). Test builds are exempt (see lib.rs). Parsers, loaders, the
+# emulator and the decompiler cannot use `unsafe` without an edit here
 # or a visible `allow`.
+#
+# (Fork fix, 2026-12-09: this list previously named only five modules
+# plus os_limits. It now matches the tree; the `allow`s themselves are
+# unchanged, only the documentation was wrong.)
 #
 # The clippy lints below are ones the whole tree (all targets) already
 # satisfies, checked on Windows and Linux; CI runs clippy on Windows, Linux

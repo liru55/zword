@@ -71,7 +71,7 @@ fn multi_group_writer(
 
 impl Policy {
     pub(super) fn benchmark() -> Self {
-        let enabled = |name| std::env::var_os(name).as_deref() == Some(OsStr::new("1"));
+        let enabled = |name| crate::bench_env_var(name).as_deref() == Some(OsStr::new("1"));
         Self {
             placement: if enabled("ZWORD_BENCH_MEMORY_DRAFT") {
                 Placement::BenchmarkTmp
@@ -101,7 +101,8 @@ impl Policy {
     }
 
     pub(super) fn bootstrap(workers: BootstrapWorkers) -> Self {
-        let enabled = |name, default| bootstrap_switch(std::env::var_os(name).as_deref(), default);
+        let enabled =
+            |name, default| bootstrap_switch(crate::bench_env_var(name).as_deref(), default);
         Self {
             placement: Placement::VerifiedMemory,
             direct_input: true,
@@ -114,8 +115,8 @@ impl Policy {
             single_group_bulk: enabled("ZWORD_BENCH_PRIVATE_BULK_WRITER", true),
             multi_group_bulk: multi_group_writer(
                 workers,
-                std::env::var_os("ZWORD_BENCH_MULTI_GROUP_COMPACT_WRITER").as_deref(),
-                std::env::var_os("ZWORD_BENCH_EARLY_COMPACT_PREFIX").as_deref(),
+                crate::bench_env_var("ZWORD_BENCH_MULTI_GROUP_COMPACT_WRITER").as_deref(),
+                crate::bench_env_var("ZWORD_BENCH_EARLY_COMPACT_PREFIX").as_deref(),
             ),
             owned_callee_input: enabled("ZWORD_BENCH_OWNED_COMPACT_CALLEE_INPUT", true),
             light_batches: enabled("ZWORD_BENCH_COMPACT_LIGHT_BATCHES", true),

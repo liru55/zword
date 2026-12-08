@@ -3787,7 +3787,8 @@ fn run(command: Command) -> Result<()> {
                 max_scan_bytes,
             };
             #[cfg(target_os = "linux")]
-            if !std::env::var_os("ZWORD_BENCH_AUTO_CAPSULE_STORE").is_some_and(|value| value == "1")
+            if !zword::bench_env_var("ZWORD_BENCH_AUTO_CAPSULE_STORE")
+                .is_some_and(|value| value == "1")
                 && let Some(receipt) =
                     try_automatic_bootstrap(&binary_id, &store, &output, limits, &options)?
             {
@@ -4813,9 +4814,9 @@ fn benchmark_cold_capsule(
 ) -> Result<Option<capsule::ColdReceipt>> {
     let workers = options.workers.unwrap_or_else(sweep::default_sweep_workers);
     let two_worker = workers == 2
-        && std::env::var_os("ZWORD_BENCH_TWO_WORKER_CAPSULE").is_some_and(|value| value == "1");
+        && zword::bench_env_var("ZWORD_BENCH_TWO_WORKER_CAPSULE").is_some_and(|value| value == "1");
     if !cfg!(target_os = "linux")
-        || std::env::var_os("ZWORD_BENCH_AUTO_CAPSULE_STORE").as_deref()
+        || zword::bench_env_var("ZWORD_BENCH_AUTO_CAPSULE_STORE").as_deref()
             != Some(std::ffi::OsStr::new("1"))
         || onecall::is_binary_id(source)
         || limits != discovery::DiscoveryLimits::default()
@@ -5034,7 +5035,7 @@ fn report_sweep_update(update: &sweep::SweepRunUpdate) {
         "candidate_count": update.progress.candidate_count,
         "elapsed_ms": update.elapsed_ms,
     });
-    if std::env::var_os("ZWORD_BENCH_LEGACY_PROGRESS").is_some_and(|value| value == "1") {
+    if zword::bench_env_var("ZWORD_BENCH_LEGACY_PROGRESS").is_some_and(|value| value == "1") {
         eprintln!("{progress}");
         return;
     }
