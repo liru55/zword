@@ -1332,7 +1332,7 @@ fn firmware(ctx: &Ctx, bytes: &[u8]) -> Result<(), String> {
     let _ = aea_reader::parse_auth_data(bytes);
     let _ = apple_archive::list(Cursor::new(bytes), 0, 32, 16 << 20);
     for index in 0..2 {
-        let _ = apple_archive::extract(Cursor::new(bytes), index, LIMIT as u64, &mut Sink(0));
+        let _ = apple_archive::extract(Cursor::new(bytes), index, LIMIT as u64, 16 << 20, &mut Sink(0));
     }
     if let Ok(header) = decmpfs::parse_header(bytes) {
         let mut fork: &[u8] = bytes;
